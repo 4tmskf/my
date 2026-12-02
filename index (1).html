@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#254A3C" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1D16" media="(prefers-color-scheme: dark)">
+<meta name="description" content="예비 사서 교사 우진의 개인 홈페이지">
+<title>우진의 홈페이지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;900&display=swap">
+<style>
+  /* Layout: 도서관 목록 카드 한 장이 곧 자기소개. 아래에 관심사 두 칸. */
+  :root {
+    color-scheme: light;
+    --bg: #254A3C;
+    --on-bg: #EAF3EC;
+    --on-bg-muted: #A9C4B4;
+    --paper: #F4F7F2;
+    --ink: #12281F;
+    --muted: #4A6355;
+    --rule: #C5D5CA;
+    --line: #B7CBBE;
+    --accent: #8A5F00;
+    --accent-ink: #FFFFFF;
+    --shadow: rgba(0, 0, 0, 0.5);
+    --font-display: "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
+    --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-label: "IBM Plex Mono", "D2Coding", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1D16;
+      --on-bg: #E3EEE6;
+      --on-bg-muted: #9DB8A8;
+      --paper: #17291F;
+      --ink: #E3EEE6;
+      --muted: #9DB8A8;
+      --rule: #2B4437;
+      --line: #2B4437;
+      --accent: #E2B54A;
+      --accent-ink: #0E1D16;
+      --shadow: rgba(0, 0, 0, 0.7);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1D16;
+    --on-bg: #E3EEE6;
+    --on-bg-muted: #9DB8A8;
+    --paper: #17291F;
+    --ink: #E3EEE6;
+    --muted: #9DB8A8;
+    --rule: #2B4437;
+    --line: #2B4437;
+    --accent: #E2B54A;
+    --accent-ink: #0E1D16;
+    --shadow: rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--on-bg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+    padding-top: calc(32px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+
+  .topline {
+    font-family: var(--font-label);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--on-bg-muted);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+
+  /* 목록 카드 */
+  .card {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: clamp(22px, 5vw, 48px) clamp(20px, 5vw, 48px) clamp(56px, 8vw, 72px);
+    box-shadow: 0 22px 40px -28px var(--shadow);
+  }
+  .card::after { /* 카드 아래쪽 구멍 */
+    content: "";
+    position: absolute; left: 50%; bottom: 20px;
+    width: 18px; height: 18px; margin-left: -9px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--accent);
+  }
+  .label {
+    font-family: var(--font-label);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .stamp {
+    font-family: var(--font-label);
+    font-size: 13px; font-weight: 500;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    border-radius: 3px;
+    padding: 2px 10px;
+    transform: rotate(-3deg);
+    letter-spacing: 0.04em;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(56px, 14vw, 104px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 24px 0 8px;
+    text-wrap: balance;
+  }
+  .tagline {
+    font-size: clamp(17px, 2.6vw, 20px);
+    line-height: 1.65;
+    max-width: 30em;
+    margin: 0 0 28px;
+    text-wrap: pretty;
+  }
+
+  .fields { margin: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 8px 20px;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .row:last-child { border-bottom: 1px solid var(--rule); }
+  .row dt { margin: 0; }
+  .row dd { margin: 0; min-width: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-block;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    padding: 2px 16px;
+  }
+  .chip:hover { background: var(--ink); color: var(--paper); }
+
+  .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .mail a {
+    font-family: var(--font-label);
+    font-size: 15px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .copy {
+    font: inherit; font-size: 13px;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 2px 12px;
+    cursor: pointer;
+  }
+  .copy:hover { border-color: var(--ink); }
+  .status { font-size: 13px; color: var(--muted); min-height: 1.2em; }
+
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* 관심사 */
+  .interests { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .interest {
+    min-width: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 10px;
+    scroll-margin-top: 24px;
+  }
+  .interest svg { width: 44px; height: 44px; color: var(--accent); }
+  .interest h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.3;
+    margin: 0;
+  }
+  .interest p { margin: 0; color: var(--muted); }
+
+  /* 프로젝트 */
+  .projects { display: flex; flex-direction: column; gap: 12px; }
+  .projects h2 {
+    color: var(--on-bg);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.3;
+    margin: 0;
+  }
+  .project-link {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-width: 0;
+    padding: 20px 24px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  .project-link:hover { border-color: var(--ink); }
+  .project-link .title { font-weight: 700; font-size: 18px; }
+  .project-link .go { font-family: var(--font-label); font-size: 13px; color: var(--accent); white-space: nowrap; }
+
+  footer { font-family: var(--font-label); font-size: 12px; color: var(--on-bg-muted); letter-spacing: 0.06em; }
+
+  @media (max-width: 520px) {
+    .row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topline">
+    <span>개인 목록 카드</span>
+    <span>PERSONAL INDEX</span>
+  </div>
+
+  <section class="card" aria-labelledby="name">
+    <div class="card-head">
+      <span class="label">표제</span>
+      <span class="stamp">예비 사서 교사</span>
+    </div>
+
+    <h1 id="name">우진</h1>
+    <p class="tagline">늘 많이 배우고, 성장하기 위해 노력하는 예비 사서 교사입니다.</p>
+
+    <dl class="fields">
+      <div class="row">
+        <dt class="label">주제어</dt>
+        <dd>
+          <div class="chips">
+            <a class="chip" href="#movie">영화</a>
+            <a class="chip" href="#baseball">야구</a>
+          </div>
+        </dd>
+      </div>
+      <div class="row">
+        <dt class="label">연락처</dt>
+        <dd>
+          <div class="mail">
+            <a href="mailto:imaginejin@naver.com" id="email">imaginejin@naver.com</a>
+            <button class="copy" id="copy" type="button">복사</button>
+            <span class="status" id="status" role="status" aria-live="polite"></span>
+          </div>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="interests" aria-label="관심사">
+    <article class="interest" id="movie">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="9" width="36" height="30" rx="3"/>
+        <path d="M14 9v30M34 9v30"/>
+        <path d="M6 18h8M6 30h8M34 18h8M34 30h8"/>
+      </svg>
+      <span class="label">주제어</span>
+      <h2>영화</h2>
+      <p>스크린 속 이야기를 보고, 오래 곱씹어 보는 일을 좋아합니다.</p>
+    </article>
+
+    <article class="interest" id="baseball">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="17"/>
+        <path d="M14 9.5c4.5 4 6.5 9 6.5 14.5S18.5 34.5 14 38.5"/>
+        <path d="M34 9.5c-4.5 4-6.5 9-6.5 14.5S29.5 34.5 34 38.5"/>
+      </svg>
+      <span class="label">주제어</span>
+      <h2>야구</h2>
+      <p>한 경기가 끝나도 이야기가 이어지는 스포츠, 야구를 즐깁니다.</p>
+    </article>
+  </section>
+
+  <section class="projects" id="projects" aria-labelledby="projects-title">
+    <h2 id="projects-title">프로젝트</h2>
+    <a class="project-link" href="ReadingTree.html" target="_blank" rel="noopener">
+      <span class="title">독서 현황 기록장</span>
+      <span class="go">새 탭에서 열기 ↗</span>
+    </a>
+  </section>
+
+  <footer>© 2026 우진</footer>
+</main>
+
+<script>
+  (function () {
+    var btn = document.getElementById("copy");
+    var status = document.getElementById("status");
+    var email = document.getElementById("email");
+    function say(msg) {
+      status.textContent = msg;
+      setTimeout(function () { status.textContent = ""; }, 2500);
+    }
+    function selectText() {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(email);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+      say("주소를 선택했어요. 직접 복사해 주세요.");
+    }
+    btn.addEventListener("click", function () {
+      try {
+        navigator.clipboard.writeText("imaginejin@naver.com").then(
+          function () { say("복사했어요"); },
+          selectText
+        );
+      } catch (e) {
+        selectText();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
