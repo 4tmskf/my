@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;min-height:100%}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>오늘의 한 문장</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 칸짜리 앱. 감정 칩 → 감정 색으로 물드는 명언 카드 → 버튼. 목록 관리는 같은 칩을 공유하는 두 번째 화면. */
+:root {
+  --font-ui: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-quote: "Gowun Batang", "Noto Serif KR", "Nanum Myeongjo", "Apple Myungjo", serif;
+  --bg: #eef1f7;
+  --surface: #ffffff;
+  --ink: #151a2a;
+  --muted: #566079;
+  --line: #d9dfeb;
+  --field: #f6f8fc;
+  --danger: #b3261e;
+  --h: 214;
+  --al: 42%;
+  --accent: hsl(var(--h) 62% var(--al));
+  --on-accent: #ffffff;
+  --tint: hsl(var(--h) 70% 95%);
+  --tint-line: hsl(var(--h) 45% 84%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1320; --surface: #171c2d; --ink: #eef1fa; --muted: #a3adc6; --line: #2a3250; --field: #121626;
+    --danger: #ff8a80;
+    --accent: hsl(var(--h) 80% 72%); --on-accent: #10131c;
+    --tint: hsl(var(--h) 32% 17%); --tint-line: hsl(var(--h) 28% 28%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1320; --surface: #171c2d; --ink: #eef1fa; --muted: #a3adc6; --line: #2a3250; --field: #121626;
+  --danger: #ff8a80;
+  --accent: hsl(var(--h) 80% 72%); --on-accent: #10131c;
+  --tint: hsl(var(--h) 32% 17%); --tint-line: hsl(var(--h) 28% 28%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  min-height: 100%;
+}
+.app { max-width: 44rem; margin-inline: auto; display: flex; flex-direction: column; gap: 1.25rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+header { display: flex; flex-direction: column; gap: .35rem; }
+.kicker { margin: 0; font-size: .8rem; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.25; font-weight: 700; text-wrap: balance; word-break: keep-all; }
+.sub { margin: 0; color: var(--muted); font-size: .95rem; word-break: keep-all; }
+
+.tabs { display: inline-flex; align-self: flex-start; margin-top: .75rem; padding: 4px; gap: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.tab { font: inherit; font-size: .9rem; font-weight: 500; color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: .45rem 1.1rem; min-height: 40px; cursor: pointer; }
+.tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { --ch: 214; display: inline-flex; align-items: center; gap: .5rem; min-width: 0; min-height: 44px; padding: .5rem .95rem; font: inherit; font-size: .92rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; text-align: left; word-break: keep-all; }
+.chip .dot { flex: none; width: .65rem; height: .65rem; border-radius: 50%; background: hsl(var(--ch) 72% 52%); }
+.chip[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); font-weight: 700; }
+
+.card { background: var(--tint); border: 1px solid var(--tint-line); border-radius: 1.4rem; padding: clamp(1.25rem, 5vw, 2.5rem); display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.eyebrow { margin: 0; font-size: .82rem; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+.qbody { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.qtext { margin: 0; font-family: var(--font-quote); font-size: clamp(1.4rem, 5.4vw, 2.15rem); line-height: 1.55; font-weight: 700; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
+.qspeaker { margin: 0; color: var(--muted); font-size: 1rem; font-weight: 500; }
+.qspeaker::before { content: ""; display: block; width: 2.5rem; height: 3px; background: var(--accent); border-radius: 2px; margin-bottom: .8rem; }
+.qspeaker:empty::before { display: none; }
+.swap .qbody { animation: rise .35s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.btn { font: inherit; font-size: .95rem; font-weight: 700; min-height: 46px; padding: .6rem 1.3rem; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.small { min-height: 40px; padding: .35rem .9rem; font-size: .85rem; }
+.btn.danger { border-color: var(--line); color: var(--danger); background: transparent; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.meta { margin: 0; color: var(--muted); font-size: .82rem; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1.2rem; padding: clamp(1rem, 4vw, 1.6rem); display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.panel h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.manage { display: flex; flex-direction: column; gap: 1.25rem; }
+.form { display: flex; flex-direction: column; gap: .8rem; }
+.field { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.field label { font-size: .85rem; font-weight: 500; color: var(--muted); }
+.field textarea, .field input { font: inherit; font-size: .95rem; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: .7rem; padding: .65rem .8rem; width: 100%; }
+.field textarea { min-height: 5rem; resize: vertical; }
+.err { margin: 0; color: var(--danger); font-size: .85rem; }
+.warn { margin: 0; padding: .6rem .8rem; border-radius: .7rem; background: var(--tint); border: 1px solid var(--tint-line); font-size: .85rem; }
+.listhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item .t { margin: 0; font-size: .95rem; word-break: keep-all; overflow-wrap: break-word; }
+.item .s { margin: 0; color: var(--muted); font-size: .82rem; }
+.resetrow { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.resetrow p { margin: 0; font-size: .88rem; }
+.note { margin: 0; color: var(--muted); font-size: .8rem; word-break: keep-all; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: .9rem; max-width: calc(100% - 32px); padding: .65rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .9rem; z-index: 20; }
+.toast button { font: inherit; font-weight: 700; color: inherit; background: transparent; border: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
+
+@media (prefers-reduced-motion: reduce) { .swap .qbody { animation: none; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <p class="kicker">오늘의 한 문장</p>
+    <h1>지금 마음은 어떤가요?</h1>
+    <p class="sub">감정을 고르면 그 마음에 맞는 한 줄을 보여 드려요.</p>
+    <div class="tabs">
+      <button class="tab" id="tab-quote" type="button" aria-pressed="true">명언 보기</button>
+      <button class="tab" id="tab-manage" type="button" aria-pressed="false">목록 관리</button>
+    </div>
+  </header>
+
+  <section aria-labelledby="emo-h">
+    <h2 class="sr" id="emo-h">감정 고르기</h2>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section id="view-quote" aria-label="명언">
+    <div class="card" id="card">
+      <p class="eyebrow" id="eyebrow"></p>
+      <div class="qbody" aria-live="polite">
+        <p class="qtext" id="qtext"></p>
+        <p class="qspeaker" id="qspeaker"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="next" type="button">다른 명언 보기</button>
+        <button class="btn ghost" id="copy" type="button">복사하기</button>
+      </div>
+      <p class="meta" id="qcount"></p>
+    </div>
+  </section>
+
+  <section id="view-manage" class="manage" hidden aria-label="명언 목록 관리">
+    <form class="panel form" id="add-form" novalidate>
+      <h2>명언 추가하기</h2>
+      <p class="meta" id="add-target"></p>
+      <div class="field">
+        <label for="in-text">명언</label>
+        <textarea id="in-text" maxlength="140" placeholder="마음에 닿았던 한 문장을 적어 주세요"></textarea>
+      </div>
+      <div class="field">
+        <label for="in-speaker">발언자</label>
+        <input id="in-speaker" type="text" maxlength="30" placeholder="비워 두면 '작자 미상'으로 저장돼요">
+      </div>
+      <p class="err" id="add-err" role="alert" hidden></p>
+      <div class="actions"><button class="btn" type="submit">추가</button></div>
+    </form>
+
+    <div class="panel">
+      <div class="listhead">
+        <h2 id="mtitle">명언 목록</h2>
+        <p class="meta" id="mcount"></p>
+      </div>
+      <p class="warn" id="mwarn" hidden>이 감정의 명언이 20개보다 적어요. 더 추가하면 다양한 문장이 나와요.</p>
+      <ul class="list" id="mlist"></ul>
+      <div class="resetrow" id="reset-row">
+        <button class="btn ghost small" id="reset" type="button">기본 목록으로 되돌리기</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="note" id="note"></p>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+var EMOTIONS = [
+  { k: "joy", label: "기쁘고 행복함", h: 32, al: 36 },
+  { k: "sad", label: "슬프고 우울함", h: 214, al: 42 },
+  { k: "burnout", label: "지치고 번아웃", h: 262, al: 46 },
+  { k: "anxious", label: "불안하고 스트레스", h: 176, al: 28 },
+  { k: "angry", label: "화나고 짜증남", h: 4, al: 44 },
+  { k: "irritable", label: "신경질적임", h: 318, al: 42 },
+  { k: "unsure", label: "자신이 어떤 감정인지 정확히 모름", h: 130, al: 30 }
+];
+
+var DEFAULTS = {
+  joy: [
+    ["행복은 습관이다. 그것을 몸에 지녀라.", "엘버트 허버드"],
+    ["행복은 우리 자신에게 달려 있다.", "아리스토텔레스"],
+    ["행복은 향수와 같아서, 다른 사람에게 뿌리면 자신에게도 몇 방울 묻는다.", "랠프 월도 에머슨"],
+    ["웃음 없이 보낸 하루는 가장 낭비한 하루다.", "니콜라 샹포르"],
+    ["행복한 삶은 마음의 평온에 달려 있다.", "키케로"],
+    ["행복은 목적지가 아니라 여행하는 방식이다.", "마거릿 리 런벡"],
+    ["우리의 삶은 우리의 생각이 만든다.", "마르쿠스 아우렐리우스"],
+    ["감사하는 마음은 가장 큰 미덕일 뿐 아니라 모든 미덕의 부모다.", "키케로"],
+    ["삶에서 가장 큰 행복은 우리가 사랑받고 있다는 확신이다.", "빅토르 위고"],
+    ["세상에서 가장 좋고 아름다운 것은 보거나 만질 수 없고, 오직 가슴으로 느낄 수 있다.", "헬렌 켈러"],
+    ["성공이 행복의 열쇠가 아니다. 행복이 성공의 열쇠다.", "알베르트 슈바이처"],
+    ["웃음은 두 사람 사이의 가장 짧은 거리다.", "빅터 보르게"],
+    ["즐거운 마음은 좋은 약이다.", "잠언"],
+    ["웃어라, 세상도 너와 함께 웃을 것이다.", "엘라 휠러 윌콕스"],
+    ["기쁨은 사랑으로 영혼을 건져 올리는 그물이다.", "마더 테레사"],
+    ["오늘을 붙잡아라. 내일은 되도록 적게 믿어라.", "호라티우스"],
+    ["웃으면 복이 온다.", "속담"],
+    ["한 번 웃으면 한 번 젊어지고, 한 번 화내면 한 번 늙는다.", "격언"],
+    ["충분함이 적다고 느끼는 사람에게는 무엇도 충분하지 않다.", "에피쿠로스"],
+    ["생각과 말과 행동이 조화를 이룰 때 행복이 찾아온다.", "마하트마 간디"],
+    ["행복은 이미 만들어진 것이 아니다. 당신 자신의 행동에서 나온다.", "달라이 라마"]
+  ],
+  sad: [
+    ["행복의 한 문이 닫히면 다른 문이 열린다. 그런데 우리는 닫힌 문만 오래 바라보느라 열린 문을 보지 못한다.", "헬렌 켈러"],
+    ["빛 속을 혼자 걷는 것보다, 어둠 속을 친구와 함께 걷는 것이 낫다.", "헬렌 켈러"],
+    ["상처는 빛이 당신 안으로 들어오는 곳이다.", "루미"],
+    ["나를 죽이지 못하는 것은 나를 더 강하게 만든다.", "프리드리히 니체"],
+    ["당신의 기쁨은 가면을 벗은 슬픔이다.", "칼릴 지브란"],
+    ["슬픔이 존재 속에 깊이 새겨질수록 더 많은 기쁨을 담을 수 있다.", "칼릴 지브란"],
+    ["이 또한 지나가리라.", "페르시아 격언"],
+    ["밤이 깊을수록 새벽은 가깝다.", "속담"],
+    ["한겨울에 나는 내 안에 꺾이지 않는 여름이 있음을 알게 되었다.", "알베르 카뮈"],
+    ["사랑하고 잃는 것이 아예 사랑하지 않은 것보다 낫다.", "앨프리드 테니슨"],
+    ["모든 일에도 불구하고, 나는 사람들의 마음이 정말로 선하다고 여전히 믿는다.", "안네 프랑크"],
+    ["네 주변에 아직 남아 있는 아름다움을 생각하고, 그리고 행복해져라.", "안네 프랑크"],
+    ["지옥을 지나고 있다면 계속 걸어라.", "윈스턴 처칠"],
+    ["쥐구멍에도 볕 들 날이 있다.", "속담"],
+    ["고생 끝에 낙이 온다.", "속담"],
+    ["상황을 바꿀 수 없을 때, 우리는 우리 자신을 바꾸도록 요구받는다.", "빅터 프랭클"],
+    ["당신은 많은 패배를 겪을 수 있다. 그러나 패배당해서는 안 된다.", "마야 안젤루"],
+    ["친절한 말은 짧고 하기 쉽지만, 그 울림은 끝이 없다.", "마더 테레사"],
+    ["가장 어두운 시간은 동트기 직전이다.", "토머스 풀러"],
+    ["어둠은 어둠을 몰아낼 수 없다. 오직 빛만이 그럴 수 있다.", "마틴 루터 킹 주니어"]
+  ],
+  burnout: [
+    ["쉬어라. 쉰 들판은 풍성한 수확을 낸다.", "오비디우스"],
+    ["거의 모든 것은 다시 작동한다. 플러그를 뽑아 보라. 당신 자신도 마찬가지다.", "앤 라모트"],
+    ["천 리 길도 한 걸음부터 시작된다.", "노자"],
+    ["자연은 서두르지 않지만 모든 것을 이룬다.", "노자"],
+    ["성공은 끝이 아니고 실패는 치명적이지 않다. 중요한 것은 계속하려는 용기다.", "윈스턴 처칠"],
+    ["계단 전체를 볼 필요는 없다. 첫 계단을 오르면 된다.", "마틴 루터 킹 주니어"],
+    ["활은 늘 당겨 두면 부러진다.", "파이드로스"],
+    ["천천히 서둘러라.", "아우구스투스"],
+    ["풀밭에 누워 물소리를 듣고 구름이 흘러가는 걸 바라보는 일은 결코 시간 낭비가 아니다.", "존 러벅"],
+    ["위대한 일은 힘이 아니라 끈기로 이루어진다.", "새뮤얼 존슨"],
+    ["멈추지만 않는다면 얼마나 천천히 가는지는 중요하지 않다.", "공자"],
+    ["시작이 반이다.", "속담"],
+    ["급할수록 돌아가라.", "속담"],
+    ["나는 날마다 모든 면에서 점점 나아지고 있다.", "에밀 쿠에"],
+    ["삶에 대해 내가 배운 모든 것을 요약하면, 삶은 계속된다는 것이다.", "로버트 프로스트"],
+    ["일곱 번 넘어져도 여덟 번 일어나라.", "일본 속담"],
+    ["우리에게 시간이 모자란 게 아니라, 우리가 많은 시간을 흘려보내는 것이다.", "세네카"],
+    ["자기 영혼보다 더 조용하고 걱정 없는 피난처는 어디에도 없다.", "마르쿠스 아우렐리우스"],
+    ["가끔 멀리 떠나 쉬어라. 돌아오면 판단이 더 분명해진다.", "레오나르도 다 빈치"],
+    ["혼자서는 할 수 있는 일이 적지만, 함께하면 많은 일을 할 수 있다.", "헬렌 켈러"],
+    ["현명하게, 천천히. 빨리 달리는 사람이 넘어지는 법이다.", "윌리엄 셰익스피어"]
+  ],
+  anxious: [
+    ["우리를 괴롭히는 것은 사건 자체가 아니라 사건에 대한 우리의 생각이다.", "에픽테토스"],
+    ["우리는 현실에서보다 상상 속에서 더 자주 괴로워한다.", "세네카"],
+    ["살면서 많은 걱정을 했지만, 그중 대부분은 일어나지 않았다.", "마크 트웨인"],
+    ["바꿀 수 없는 것을 받아들이는 평온함과 바꿀 수 있는 것을 바꾸는 용기, 그리고 둘을 구별하는 지혜를 주소서.", "라인홀드 니버"],
+    ["당신을 괴롭히는 것은 바깥의 일이 아니라 그것에 대한 당신의 판단이다. 그 판단은 언제든 거둘 수 있다.", "마르쿠스 아우렐리우스"],
+    ["과거에 사는 사람은 우울하고, 미래에 사는 사람은 불안하며, 현재에 사는 사람은 평화롭다.", "노자"],
+    ["숨을 들이쉬며 몸과 마음을 고요히 하고, 숨을 내쉬며 미소 짓는다.", "틱낫한"],
+    ["우리가 두려워해야 할 것은 두려움 그 자체뿐이다.", "프랭클린 D. 루스벨트"],
+    ["용기란 두려움이 없는 것이 아니라 두려움을 이겨 내는 것이다.", "넬슨 만델라"],
+    ["두려움을 이겨 내는 것이 지혜의 시작이다.", "버트런드 러셀"],
+    ["할 수 없다고 생각하는 일을 해 봐야 한다.", "엘리너 루스벨트"],
+    ["걱정해서 걱정이 없어진다면 걱정할 일이 없겠네.", "티베트 속담"],
+    ["비 온 뒤에 땅이 굳는다.", "속담"],
+    ["우리가 한 가장 위대한 발견은, 마음가짐을 바꿔 삶을 바꿀 수 있다는 것이다.", "윌리엄 제임스"],
+    ["오늘 하루의 칸막이 안에서 살아라.", "데일 카네기"],
+    ["미래는 오늘 당신이 무엇을 하느냐에 달려 있다.", "마하트마 간디"],
+    ["용기는 두려움에 대한 저항이고 두려움의 정복이다. 두려움이 없는 것이 아니다.", "마크 트웨인"],
+    ["하늘이 무너져도 솟아날 구멍이 있다.", "속담"],
+    ["백지장도 맞들면 낫다.", "속담"],
+    ["어려워서 감히 못 하는 것이 아니라, 감히 하지 않기 때문에 어려운 것이다.", "세네카"],
+    ["낙관주의는 성취로 이끄는 믿음이다.", "헬렌 켈러"]
+  ],
+  angry: [
+    ["누구나 화를 낼 수 있다. 하지만 적절한 사람에게, 적절한 정도로, 적절한 때에, 적절한 방식으로 화를 내는 것은 쉽지 않다.", "아리스토텔레스"],
+    ["분노는 산(酸)과 같아서, 쏟아붓는 대상보다 담아 둔 그릇을 더 상하게 한다.", "마크 트웨인"],
+    ["화를 품고 있는 것은 뜨거운 석탄을 쥐고 남에게 던지려는 것과 같다. 먼저 데는 것은 자신이다.", "붓다"],
+    ["분노에 가장 좋은 약은 미루는 것이다.", "세네카"],
+    ["화가 나면 말하기 전에 열을 세라. 몹시 화가 났다면 백을 세라.", "토머스 제퍼슨"],
+    ["참을 인(忍) 자 셋이면 살인도 면한다.", "속담"],
+    ["말 한마디로 천 냥 빚을 갚는다.", "속담"],
+    ["분노의 결과는 그 원인보다 훨씬 더 해롭다.", "마르쿠스 아우렐리우스"],
+    ["분노가 일어나면 그 결과를 생각하라.", "공자"],
+    ["누군가 당신을 화나게 한다면, 당신을 화나게 하는 것은 그 사람의 말이 아니라 그에 대한 당신의 판단이다.", "에픽테토스"],
+    ["분노에는 이유가 없지 않지만, 좋은 이유인 경우는 드물다.", "벤저민 프랭클린"],
+    ["눈에는 눈으로 갚으면 온 세상이 눈멀게 된다.", "마하트마 간디"],
+    ["원한은 원한으로 갚아서는 그치지 않는다. 원한을 버릴 때 비로소 그친다.", "법구경"],
+    ["남을 이기는 사람은 힘이 있고, 자신을 이기는 사람은 진정으로 강하다.", "노자"],
+    ["증오를 증오로 갚으면 증오만 더 커질 뿐이다.", "마틴 루터 킹 주니어"],
+    ["참는 자에게 복이 있다.", "속담"],
+    ["가는 말이 고와야 오는 말이 곱다.", "속담"],
+    ["분노는 짧은 광기다.", "호라티우스"],
+    ["한 번 참으면 백 날이 편하다.", "격언"],
+    ["화를 내는 1분마다 마음의 평화 60초를 잃는다.", "랠프 월도 에머슨"],
+    ["가장 좋은 복수는 상대와 같은 사람이 되지 않는 것이다.", "마르쿠스 아우렐리우스"]
+  ],
+  irritable: [
+    ["아침에 스스로에게 말하라. 오늘 나는 참견하는 사람과 은혜를 모르는 사람을 만날 것이다. 그들은 선과 악을 몰라서 그럴 뿐이다.", "마르쿠스 아우렐리우스"],
+    ["급히 먹는 밥이 체한다.", "속담"],
+    ["단순하게, 더 단순하게, 더욱 단순하게.", "헨리 데이비드 소로"],
+    ["호흡은 삶과 의식을 이어 주는 다리다.", "틱낫한"],
+    ["세상에서 물보다 부드럽고 약한 것은 없지만, 굳고 강한 것을 이기는 데는 물보다 나은 것이 없다.", "노자"],
+    ["고요함은 조급함의 주인이다.", "노자"],
+    ["인내는 쓰지만 그 열매는 달다.", "장 자크 루소"],
+    ["단순함은 궁극의 정교함이다.", "레오나르도 다 빈치"],
+    ["인내하는 사람은 원하는 것을 얻을 수 있다.", "벤저민 프랭클린"],
+    ["미래의 가장 좋은 점은 하루씩 온다는 것이다.", "에이브러햄 링컨"],
+    ["하루 20분 앉아 명상하라. 너무 바쁘다면 한 시간 앉아라.", "선(禪) 격언"],
+    ["호미로 막을 것을 가래로 막는다.", "속담"],
+    ["나의 종교는 친절이다.", "달라이 라마"],
+    ["웃는 낯에 침 못 뱉는다.", "속담"],
+    ["빠르게 하되, 서두르지는 마라.", "존 우든"],
+    ["친절은 귀먹은 사람도 들을 수 있고 눈먼 사람도 볼 수 있는 언어다.", "마크 트웨인"],
+    ["멈출 줄 아는 사람은 위태롭지 않다.", "노자"],
+    ["가장 강한 전사는 시간과 인내, 이 둘이다.", "레프 톨스토이"],
+    ["고운 일 하면 고운 밥 먹는다.", "속담"],
+    ["서두르지 않되, 쉬지도 않는다.", "요한 볼프강 폰 괴테"],
+    ["어떤 것은 우리에게 달려 있고, 어떤 것은 그렇지 않다. 우리에게 달린 것은 우리의 판단과 충동, 욕구와 혐오다.", "에픽테토스"]
+  ],
+  unsure: [
+    ["너 자신을 알라.", "델포이 신전 격언"],
+    ["남을 아는 사람은 지혜롭고, 자신을 아는 사람은 현명하다.", "노자"],
+    ["밖을 보는 사람은 꿈꾸고, 안을 보는 사람은 깨어난다.", "카를 융"],
+    ["인생은 자전거를 타는 것과 같다. 균형을 잡으려면 계속 움직여야 한다.", "알베르트 아인슈타인"],
+    ["새는 알에서 나오려고 투쟁한다. 알은 세계이고, 태어나려는 자는 하나의 세계를 깨뜨려야 한다.", "헤르만 헤세"],
+    ["삶은 뒤돌아볼 때 이해되지만, 살아가는 것은 앞을 향해서다.", "쇠렌 키르케고르"],
+    ["답을 지금 찾으려 하지 마라. 질문 자체를 사랑하라.", "라이너 마리아 릴케"],
+    ["성찰하지 않는 삶은 살 가치가 없다.", "소크라테스"],
+    ["자기 자신을 아는 것이 모든 지혜의 시작이다.", "아리스토텔레스"],
+    ["여러분의 시간은 한정되어 있다. 다른 사람의 삶을 사느라 낭비하지 마라.", "스티브 잡스"],
+    ["인생에서 가장 중요한 두 날은 태어난 날과 왜 태어났는지 알게 되는 날이다.", "마크 트웨인"],
+    ["누군가 동료와 보조를 맞추지 않는다면, 그는 다른 북소리를 듣고 있기 때문일지도 모른다.", "헨리 데이비드 소로"],
+    ["인간은 노력하는 한 방황한다.", "요한 볼프강 폰 괴테"],
+    ["내가 있는 그대로의 나를 받아들일 때, 비로소 변화할 수 있다.", "칼 로저스"],
+    ["우리는 우리가 무엇인지 알지만, 무엇이 될지는 알지 못한다.", "윌리엄 셰익스피어"],
+    ["이름을 붙이면 길들일 수 있다.", "대니얼 시걸"],
+    ["열 길 물속은 알아도 한 길 사람 속은 모른다.", "속담"],
+    ["감정은 바람 부는 하늘의 구름처럼 오고 간다. 의식적인 호흡이 나의 닻이다.", "틱낫한"],
+    ["세상이 무엇을 필요로 하는지 묻지 마라. 무엇이 당신을 살아 있게 하는지 물어라.", "하워드 서먼"],
+    ["살아야 할 이유를 가진 사람은 거의 모든 어려움을 견딜 수 있다.", "프리드리히 니체"],
+    ["자기 마음의 움직임을 살피지 않는 사람은 불행해지기 쉽다.", "마르쿠스 아우렐리우스"]
+  ]
+};
+
+var KEY = "quote-app-v1";
+var MIN_COUNT = 20;
+var canSave = true;
+var data;
+var cur = "joy";
+var view = "quote";
+var seen = {};
+var shown = {};
+var undoBuf = null;
+
+function $(id) { return document.getElementById(id); }
+function emo(k) { k = k || cur; for (var i = 0; i < EMOTIONS.length; i++) { if (EMOTIONS[i].k === k) return EMOTIONS[i]; } return EMOTIONS[0]; }
+
+function buildDefaults() {
+  var o = {}, n = 0;
+  EMOTIONS.forEach(function (e) {
+    o[e.k] = DEFAULTS[e.k].map(function (p) { n++; return { id: "d" + n, t: p[0], s: p[1] }; });
+  });
+  return o;
+}
+
+function validData(p) {
+  if (!p || typeof p !== "object") return false;
+  return EMOTIONS.every(function (e) {
+    return Array.isArray(p[e.k]) && p[e.k].every(function (q) {
+      return q && typeof q.id === "string" && typeof q.t === "string" && typeof q.s === "string";
+    });
+  });
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var p = JSON.parse(raw); if (validData(p)) return p; }
+  } catch (e) { canSave = false; }
+  return buildDefaults();
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); canSave = true; }
+  catch (e) { canSave = false; }
+  updateNote();
+}
+
+function updateNote() {
+  $("note").textContent = canSave
+    ? "추가하거나 삭제한 목록은 이 기기의 브라우저에 저장돼요. 일부 명언은 전해 내려오는 출처를 따랐고, 번역은 의역일 수 있어요."
+    : "이 환경에서는 목록이 저장되지 않아요. 페이지를 닫으면 처음 목록으로 돌아가요.";
+}
+
+function applyTheme() {
+  var e = emo();
+  var r = document.documentElement.style;
+  r.setProperty("--h", e.h);
+  r.setProperty("--al", e.al + "%");
+}
+
+var chipEls = {};
+function buildChips() {
+  var box = $("chips");
+  EMOTIONS.forEach(function (e) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.style.setProperty("--ch", e.h);
+    var d = document.createElement("span");
+    d.className = "dot";
+    d.setAttribute("aria-hidden", "true");
+    var l = document.createElement("span");
+    l.textContent = e.label;
+    b.append(d, l);
+    b.addEventListener("click", function () { selectEmotion(e.k); });
+    box.append(b);
+    chipEls[e.k] = b;
+  });
+}
+function syncChips() {
+  EMOTIONS.forEach(function (e) { chipEls[e.k].setAttribute("aria-pressed", String(e.k === cur)); });
+}
+
+function pick() {
+  var list = data[cur];
+  if (!list.length) return null;
+  if (!seen[cur]) seen[cur] = new Set();
+  var s = seen[cur];
+  var pool = list.filter(function (q) { return !s.has(q.id); });
+  if (!pool.length) {
+    s.clear();
+    if (shown[cur]) s.add(shown[cur].id);
+    pool = list.filter(function (q) { return !s.has(q.id); });
+    if (!pool.length) pool = list.slice();
+  }
+  var q = pool[Math.floor(Math.random() * pool.length)];
+  s.add(q.id);
+  return q;
+}
+
+function renderQuote(animate) {
+  var q = shown[cur];
+  var n = data[cur].length;
+  $("eyebrow").textContent = emo().label + "일 때";
+  if (q) {
+    $("qtext").textContent = q.t;
+    $("qspeaker").textContent = q.s;
+  } else {
+    $("qtext").textContent = "이 감정에 등록된 명언이 없어요. 목록 관리에서 새로 추가해 보세요.";
+    $("qspeaker").textContent = "";
+  }
+  $("next").disabled = !q;
+  $("copy").disabled = !q;
+  $("qcount").textContent = "이 감정에 담긴 명언 " + n + "개";
+  var card = $("card");
+  card.classList.remove("swap");
+  if (animate) { void card.offsetWidth; card.classList.add("swap"); }
+}
+
+function showNext() { shown[cur] = pick(); renderQuote(true); }
+
+function ensureShown() {
+  var q = shown[cur];
+  var ok = q && data[cur].some(function (x) { return x.id === q.id; });
+  if (!ok) { shown[cur] = pick(); }
+  renderQuote(false);
+}
+
+function selectEmotion(k) {
+  cur = k;
+  applyTheme();
+  syncChips();
+  if (view === "quote") { if (shown[cur]) ensureShown(); else showNext(); }
+  else renderManage();
+}
+
+function setView(v) {
+  view = v;
+  $("tab-quote").setAttribute("aria-pressed", String(v === "quote"));
+  $("tab-manage").setAttribute("aria-pressed", String(v === "manage"));
+  $("view-quote").hidden = v !== "quote";
+  $("view-manage").hidden = v !== "manage";
+  if (v === "quote") ensureShown(); else renderManage();
+}
+
+function renderManage() {
+  var list = data[cur];
+  var e = emo();
+  $("add-target").textContent = "추가할 감정: " + e.label;
+  $("mtitle").textContent = e.label;
+  $("mcount").textContent = "명언 " + list.length + "개";
+  $("mwarn").hidden = list.length >= MIN_COUNT;
+  var ul = $("mlist");
+  ul.textContent = "";
+  if (!list.length) {
+    var empty = document.createElement("li");
+    empty.className = "item";
+    var ep = document.createElement("p");
+    ep.className = "t";
+    ep.textContent = "아직 명언이 없어요. 위에서 첫 문장을 추가해 보세요.";
+    empty.append(ep);
+    ul.append(empty);
+    return;
+  }
+  list.forEach(function (q) {
+    var li = document.createElement("li");
+    li.className = "item";
+    var wrap = document.createElement("div");
+    var t = document.createElement("p");
+    t.className = "t";
+    t.textContent = q.t;
+    var s = document.createElement("p");
+    s.className = "s";
+    s.textContent = q.s;
+    wrap.append(t, s);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "btn danger small";
+    del.textContent = "삭제";
+    del.setAttribute("aria-label", "삭제: " + q.t);
+    del.addEventListener("click", function () { removeQuote(q.id); });
+    li.append(wrap, del);
+    ul.append(li);
+  });
+}
+
+function removeQuote(id) {
+  var list = data[cur];
+  var i = list.findIndex(function (q) { return q.id === id; });
+  if (i < 0) return;
+  var item = list.splice(i, 1)[0];
+  var k = cur;
+  if (shown[k] && shown[k].id === id) shown[k] = null;
+  save();
+  renderManage();
+  toast("삭제했어요.", function () {
+    var l = data[k];
+    l.splice(Math.min(i, l.length), 0, item);
+    save();
+    if (view === "manage" && cur === k) renderManage();
+  });
+}
+
+var toastTimer;
+function hideToast() { $("toast").hidden = true; }
+function toast(msg, undo) {
+  var el = $("toast");
+  el.textContent = "";
+  var s = document.createElement("span");
+  s.textContent = msg;
+  el.append(s);
+  if (undo) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "되돌리기";
+    b.addEventListener("click", function () { undo(); hideToast(); });
+    el.append(b);
+  }
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, undo ? 5000 : 2200);
+}
+
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.append(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+function copyQuote() {
+  var q = shown[cur];
+  if (!q) return;
+  var text = q.t + "\n— " + q.s;
+  var done = function (ok) { toast(ok ? "복사했어요." : "복사하지 못했어요. 직접 선택해서 복사해 주세요."); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+  } else {
+    done(fallbackCopy(text));
+  }
+}
+
+function addQuote(ev) {
+  ev.preventDefault();
+  var t = $("in-text").value.trim();
+  var s = $("in-speaker").value.trim() || "작자 미상";
+  var err = $("add-err");
+  if (!t) {
+    err.textContent = "명언을 입력해 주세요.";
+    err.hidden = false;
+    $("in-text").focus();
+    return;
+  }
+  err.hidden = true;
+  var id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  data[cur].push({ id: id, t: t, s: s });
+  save();
+  $("in-text").value = "";
+  $("in-speaker").value = "";
+  renderManage();
+  toast("추가했어요.");
+}
+
+function showResetConfirm() {
+  var row = $("reset-row");
+  row.textContent = "";
+  var p = document.createElement("p");
+  p.textContent = "직접 추가하거나 삭제한 내용이 모두 사라져요. 되돌릴까요?";
+  var ok = document.createElement("button");
+  ok.type = "button";
+  ok.className = "btn danger small";
+  ok.textContent = "되돌리기";
+  ok.addEventListener("click", function () {
+    data = buildDefaults();
+    seen = {};
+    shown = {};
+    save();
+    resetRow();
+    renderManage();
+    toast("기본 목록으로 되돌렸어요.");
+  });
+  var no = document.createElement("button");
+  no.type = "button";
+  no.className = "btn ghost small";
+  no.textContent = "취소";
+  no.addEventListener("click", resetRow);
+  row.append(p, ok, no);
+  ok.focus();
+}
+function resetRow() {
+  var row = $("reset-row");
+  row.textContent = "";
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn ghost small";
+  b.id = "reset";
+  b.textContent = "기본 목록으로 되돌리기";
+  b.addEventListener("click", showResetConfirm);
+  row.append(b);
+}
+
+data = load();
+buildChips();
+applyTheme();
+syncChips();
+resetRow();
+updateNote();
+$("tab-quote").addEventListener("click", function () { setView("quote"); });
+$("tab-manage").addEventListener("click", function () { setView("manage"); });
+$("next").addEventListener("click", showNext);
+$("copy").addEventListener("click", copyQuote);
+$("add-form").addEventListener("submit", addQuote);
+shown[cur] = pick();
+renderQuote(false);
+</script>
+</body>
+</html>
