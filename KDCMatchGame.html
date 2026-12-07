@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eef5">
+<title>KDC 짝 맞추기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+  /* Layout: one centered column. Scoreboard, controls, 20-card board (4 columns on phones, 5 on wider screens), result dialog with the full class list, fireworks canvas on top. */
+  :root {
+    --bg: #e9eef5;
+    --ink: #14213d;
+    --muted: #4a5b7a;
+    --panel: #ffffff;
+    --back-a: #1f6f86;
+    --back-b: #16566a;
+    --back-shadow: #0f4050;
+    --edge: #c3d0e2;
+    --amber: #f2a900;
+    --amber-dark: #c98700;
+    --good: #1f9d6b;
+    --focus: #14213d;
+    --font-display: 'Jua', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    color-scheme: light;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-block: 20px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  header { text-align: center; }
+  h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1.15; margin: 0; text-wrap: balance; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 1rem; text-wrap: balance; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat { background: var(--panel); border-radius: 14px; padding: 8px 6px; text-align: center; box-shadow: 0 3px 0 var(--edge); }
+  .stat .label { display: block; font-size: 0.8rem; color: var(--muted); }
+  .stat .value { display: block; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat.score { background: var(--amber); box-shadow: 0 3px 0 var(--amber-dark); }
+  .stat.score .label { color: var(--ink); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  .btn { font-family: var(--font-display); font-size: 1.1rem; border: 0; border-radius: 999px; padding: 8px 20px; min-height: 44px; cursor: pointer; background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--edge); }
+  .btn.primary { background: var(--amber); box-shadow: 0 3px 0 var(--amber-dark); }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn:focus-visible, .card:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+
+  .status { min-height: 1.6em; text-align: center; font-weight: 700; text-wrap: balance; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; touch-action: manipulation; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (max-width: 359px) { .grid { gap: 8px; } }
+  .card { perspective: 700px; aspect-ratio: 1 / 1; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; }
+  .inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.5s ease; }
+  .card.flipped .inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .back {
+    display: grid; place-items: center;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 14px),
+      linear-gradient(160deg, var(--back-a), var(--back-b));
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 5vw, 1.6rem);
+    letter-spacing: 0.08em;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,0.25), 0 4px 0 var(--back-shadow);
+  }
+  .front {
+    transform: rotateY(180deg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    padding: 4px; text-align: center; word-break: keep-all;
+    background: #fff; border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge);
+  }
+  .kicker { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; padding: 1px 8px; border-radius: 999px; }
+  .front.num .kicker { background: var(--back-a); color: #fff; }
+  .front.name .kicker { background: var(--amber); color: var(--ink); }
+  .main { font-family: var(--font-display); line-height: 1.1; }
+  .front.num .main { font-size: clamp(1.5rem, 7vw, 2.3rem); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+  .front.name .main { font-size: min(1.4rem, calc((100vw - 62px) * 0.045)); }
+  @media (min-width: 560px) { .front.name .main { font-size: 1.2rem; } }
+  .card.matched .front { border-color: var(--good); background: #e8f8f0; }
+  .card.matched { cursor: default; animation: pop 0.5s ease; }
+  .card.wrong { animation: shake 0.4s ease; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+  .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 33, 61, 0.55); padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .modal { background: var(--panel); border-radius: 24px; padding: 24px 22px; max-width: 420px; width: 100%; max-height: 100%; overflow-y: auto; text-align: center; box-shadow: 0 6px 0 var(--edge); }
+  .modal h2 { font-family: var(--font-display); font-weight: 400; font-size: 2rem; margin: 0 0 4px; }
+  .modal .stars { font-size: 2.2rem; color: var(--amber); letter-spacing: 0.15em; text-shadow: 0 2px 0 var(--amber-dark); }
+  .modal .summary { margin: 8px 0 14px; color: var(--muted); font-size: 1.05rem; }
+  .modal h3 { font-size: 0.9rem; color: var(--muted); margin: 0 0 8px; letter-spacing: 0.04em; }
+  .review { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; text-align: left; }
+  .review li { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--edge); padding-bottom: 4px; }
+  .review b { font-family: var(--font-display); font-weight: 400; color: var(--back-a); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .modal .btn { font-size: 1.3rem; padding: 10px 26px; }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .inner { transition-duration: 0.15s; }
+    .card.matched, .card.wrong { animation: none; }
+  }
+</style>
+<style>
+  html { background: #e9eef5; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header>
+    <h1>KDC 짝 맞추기</h1>
+    <p class="sub">분류 번호 카드와 주류 이름 카드를 짝지어 보세요</p>
+  </header>
+
+  <section class="stats" aria-label="점수판">
+    <div class="stat score"><span class="label">점수</span><span class="value" id="score">0</span></div>
+    <div class="stat"><span class="label">찾은 짝</span><span class="value" id="found">0/10</span></div>
+    <div class="stat"><span class="label">시도</span><span class="value" id="tries">0</span></div>
+    <div class="stat"><span class="label">시간</span><span class="value" id="time">0:00</span></div>
+  </section>
+
+  <div class="controls">
+    <button type="button" class="btn" id="sound" aria-pressed="true">소리 켜짐</button>
+    <button type="button" class="btn primary" id="restart">다시 시작</button>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite">카드를 눌러 시작해요</div>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <h2 id="win-title">모든 짝을 찾았어요!</h2>
+    <div class="stars" id="win-stars" aria-hidden="true">★★★</div>
+    <p class="summary" id="win-summary"></p>
+    <h3>한국십진분류표(KDC) 주류</h3>
+    <ul class="review" id="review"></ul>
+    <button type="button" class="btn primary" id="again">다시 하기</button>
+  </div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  var CLASSES = [
+    { num: '000', name: '총류' },
+    { num: '100', name: '철학' },
+    { num: '200', name: '종교' },
+    { num: '300', name: '사회과학' },
+    { num: '400', name: '자연과학' },
+    { num: '500', name: '기술과학' },
+    { num: '600', name: '예술' },
+    { num: '700', name: '언어' },
+    { num: '800', name: '문학' },
+    { num: '900', name: '역사' }
+  ];
+  var MISMATCH_DELAY = 1000;
+  var MATCH_POINTS = 10;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $('grid'), scoreEl = $('score'), foundEl = $('found'), triesEl = $('tries'), timeEl = $('time');
+  var statusEl = $('status'), overlayEl = $('overlay'), soundBtn = $('sound');
+
+  var state = { pairs: CLASSES.length, cards: [], first: null, lock: false, matched: 0, score: 0, tries: 0, startedAt: 0, timerId: 0, gameId: 0, timeouts: [] };
+  var soundOn = true;
+
+  /* ---------- Sound (Web Audio) ---------- */
+  var audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+    return audioCtx;
+  }
+  function tone(freq, delay, dur, type, vol, endFreq) {
+    if (!soundOn) return;
+    var c = getCtx();
+    if (!c) return;
+    try {
+      var t = c.currentTime + delay;
+      var o = c.createOscillator();
+      var gn = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(gn);
+      gn.connect(c.destination);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  var sfx = {
+    flip: function () { tone(620, 0, 0.08, 'triangle', 0.12, 820); },
+    match: function () { [523.25, 659.25, 783.99].forEach(function (f, i) { tone(f, i * 0.1, 0.28, 'sine', 0.18); }); },
+    wrong: function () { tone(280, 0, 0.32, 'sawtooth', 0.06, 150); },
+    pop: function () { tone(700 + Math.random() * 700, 0, 0.14, 'square', 0.05, 180); },
+    win: function () {
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+        tone(f, i * 0.13, 0.3, 'triangle', 0.18);
+      });
+    }
+  };
+
+  /* ---------- Particles (fireworks) ---------- */
+  var fx = $('fx');
+  var g = fx.getContext('2d');
+  var parts = [];
+  var raf = 0;
+  var COLORS = ['#ff5d73', '#f2a900', '#3b82f6', '#1f9d6b', '#a56cff', '#ff8a3d'];
+
+  function resizeFx() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.width = Math.floor(window.innerWidth * dpr);
+    fx.height = Math.floor(window.innerHeight * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeFx();
+  window.addEventListener('resize', resizeFx);
+
+  function burst(x, y, n, power) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var s = power * 0.3 + Math.random() * power;
+      parts.push({
+        x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        life: 1, decay: 0.008 + Math.random() * 0.012,
+        size: 2 + Math.random() * 3,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function loop() {
+    g.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    parts = parts.filter(function (p) { return p.life > 0; });
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.vy += 0.08;
+      p.vx *= 0.99;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      g.globalAlpha = Math.max(p.life, 0);
+      g.fillStyle = p.color;
+      g.beginPath();
+      g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    if (parts.length) {
+      raf = requestAnimationFrame(loop);
+    } else {
+      raf = 0;
+      g.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+  function clearFx() {
+    parts = [];
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    g.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+  function sparkle(el) {
+    var r = el.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, reduceMotion ? 8 : 22, 3);
+  }
+  function fireworks(id) {
+    var shots = reduceMotion ? 3 : 8;
+    for (var i = 0; i < shots; i++) {
+      (function (k) {
+        later(function () {
+          if (id !== state.gameId) return;
+          var x = window.innerWidth * (0.15 + Math.random() * 0.7);
+          var y = window.innerHeight * (0.15 + Math.random() * 0.4);
+          burst(x, y, reduceMotion ? 30 : 60, 5);
+          sfx.pop();
+        }, k * 350);
+      })(i);
+    }
+  }
+
+  /* ---------- Helpers ---------- */
+  function later(fn, ms) {
+    var t = setTimeout(fn, ms);
+    state.timeouts.push(t);
+    return t;
+  }
+  function clearTimers() {
+    state.timeouts.forEach(clearTimeout);
+    state.timeouts = [];
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = 0; }
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function fmtTime(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function elapsed() {
+    return state.startedAt ? Math.floor((Date.now() - state.startedAt) / 1000) : 0;
+  }
+  function setStatus(msg) { statusEl.textContent = msg; }
+  function updateBoard() {
+    scoreEl.textContent = state.score;
+    foundEl.textContent = state.matched + '/' + state.pairs;
+    triesEl.textContent = state.tries;
+    timeEl.textContent = fmtTime(elapsed());
+  }
+  function startTimer() {
+    state.startedAt = Date.now();
+    state.timerId = setInterval(function () { timeEl.textContent = fmtTime(elapsed()); }, 250);
+  }
+  function label(card, open) {
+    var text = open ? (card.kind === 'num' ? '분류 번호 ' + card.main : card.main) : '뒤집지 않음';
+    return (card.index + 1) + '번 카드, ' + text;
+  }
+
+  /* ---------- Game ---------- */
+  function build() {
+    gridEl.textContent = '';
+    state.cards = [];
+    var deck = [];
+    CLASSES.forEach(function (c, i) {
+      deck.push({ cls: i, kind: 'num', main: c.num, kicker: 'KDC' });
+      deck.push({ cls: i, kind: 'name', main: c.name, kicker: '주류' });
+    });
+    shuffle(deck);
+    deck.forEach(function (d, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card';
+      var inner = document.createElement('span');
+      inner.className = 'inner';
+      var back = document.createElement('span');
+      back.className = 'face back';
+      back.textContent = 'KDC';
+      var front = document.createElement('span');
+      front.className = 'face front ' + d.kind;
+      var kicker = document.createElement('span');
+      kicker.className = 'kicker';
+      kicker.textContent = d.kicker;
+      var main = document.createElement('span');
+      main.className = 'main';
+      main.textContent = d.main;
+      front.appendChild(kicker);
+      front.appendChild(main);
+      inner.appendChild(back);
+      inner.appendChild(front);
+      btn.appendChild(inner);
+      var card = { el: btn, cls: d.cls, kind: d.kind, main: d.main, index: i, flipped: false, matched: false };
+      btn.setAttribute('aria-label', label(card, false));
+      btn.addEventListener('click', function () { onCard(card); });
+      gridEl.appendChild(btn);
+      state.cards.push(card);
+    });
+  }
+  function show(card) {
+    card.flipped = true;
+    card.el.classList.add('flipped');
+    card.el.setAttribute('aria-label', label(card, true));
+  }
+  function hide(card) {
+    card.flipped = false;
+    card.el.classList.remove('flipped');
+    card.el.setAttribute('aria-label', label(card, false));
+  }
+  function onCard(card) {
+    if (state.lock || card.flipped || card.matched) return;
+    if (!state.startedAt) startTimer();
+    sfx.flip();
+    show(card);
+
+    if (!state.first) {
+      state.first = card;
+      setStatus('짝이 되는 카드를 하나 더 골라 보세요');
+      return;
+    }
+
+    var first = state.first;
+    state.tries += 1;
+
+    if (first.cls === card.cls && first.kind !== card.kind) {
+      state.first = null;
+      state.matched += 1;
+      state.score += MATCH_POINTS;
+      first.matched = card.matched = true;
+      first.el.classList.add('matched');
+      card.el.classList.add('matched');
+      sfx.match();
+      sparkle(first.el);
+      sparkle(card.el);
+      var c = CLASSES[card.cls];
+      setStatus(c.num + ' = ' + c.name + ' 짝을 찾았어요! +' + MATCH_POINTS + '점');
+      updateBoard();
+      if (state.matched === state.pairs) {
+        var id = state.gameId;
+        state.lock = true;
+        later(function () { if (id === state.gameId) win(); }, 700);
+      }
+    } else {
+      state.lock = true;
+      first.el.classList.add('wrong');
+      card.el.classList.add('wrong');
+      sfx.wrong();
+      setStatus(first.kind === card.kind ? '번호 카드 하나와 이름 카드 하나를 골라야 해요' : '짝이 아니에요. 다시 기억해 봐요');
+      updateBoard();
+      var gid = state.gameId;
+      later(function () {
+        if (gid !== state.gameId) return;
+        hide(first);
+        hide(card);
+        first.el.classList.remove('wrong');
+        card.el.classList.remove('wrong');
+        state.first = null;
+        state.lock = false;
+      }, MISMATCH_DELAY);
+    }
+  }
+  function win() {
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = 0; }
+    var t = elapsed();
+    timeEl.textContent = fmtTime(t);
+    var stars = state.tries <= state.pairs + 3 ? 3 : (state.tries <= state.pairs * 2 ? 2 : 1);
+    $('win-stars').textContent = '★★★'.slice(0, stars);
+    $('win-summary').textContent = '점수 ' + state.score + '점 · 시도 ' + state.tries + '번 · 시간 ' + fmtTime(t);
+    setStatus('모든 짝을 찾았어요! 정말 잘했어요');
+    overlayEl.hidden = false;
+    sfx.win();
+    fireworks(state.gameId);
+    $('again').focus();
+  }
+  function buildReview() {
+    var ul = $('review');
+    CLASSES.forEach(function (c) {
+      var li = document.createElement('li');
+      var b = document.createElement('b');
+      b.textContent = c.num;
+      var s = document.createElement('span');
+      s.textContent = c.name;
+      li.appendChild(b);
+      li.appendChild(s);
+      ul.appendChild(li);
+    });
+  }
+  function restart() {
+    state.gameId += 1;
+    clearTimers();
+    clearFx();
+    overlayEl.hidden = true;
+    state.first = null;
+    state.lock = false;
+    state.matched = 0;
+    state.score = 0;
+    state.tries = 0;
+    state.startedAt = 0;
+    build();
+    updateBoard();
+    setStatus('카드를 눌러 시작해요');
+  }
+
+  $('restart').addEventListener('click', restart);
+  $('again').addEventListener('click', restart);
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐';
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) sfx.flip();
+  });
+
+  buildReview();
+  restart();
+})();
+</script>
+
+</body>
+</html>
